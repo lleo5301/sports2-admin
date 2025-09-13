@@ -1,0 +1,80 @@
+version: '3.8'
+
+services:
+  admin-dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sports2-admin-dashboard
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - ADMIN_JWT_SECRET=${ADMIN_JWT_SECRET}
+      - ADMIN_JWT_EXPIRE=7d
+      - ADMIN_DB_HOST=${ADMIN_DB_HOST}
+      - ADMIN_DB_PORT=${ADMIN_DB_PORT}
+      - ADMIN_DB_NAME=${ADMIN_DB_NAME}
+      - ADMIN_DB_USER=${ADMIN_DB_USER}
+      - ADMIN_DB_PASSWORD=${ADMIN_DB_PASSWORD}
+      - TENANT_DB_HOST=${TENANT_DB_HOST}
+      - TENANT_DB_PORT=${TENANT_DB_PORT}
+      - TENANT_DB_USER=${TENANT_DB_USER}
+      - TENANT_DB_PASSWORD=${TENANT_DB_PASSWORD}
+      - BCRYPT_ROUNDS=12
+      - RATE_LIMIT_WINDOW_MS=900000
+      - RATE_LIMIT_MAX_REQUESTS=100
+      - SMTP_HOST=${SMTP_HOST:-smtp.gmail.com}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASS=${SMTP_PASS}
+      - FROM_EMAIL=${FROM_EMAIL:-noreply@sports2.com}
+      - FROM_NAME=${FROM_NAME:-Sports2 Admin}
+      - FRONTEND_URL=${FRONTEND_URL:-https://admin.sports2.com}
+      - CORS_ORIGINS=${CORS_ORIGINS:-https://admin.sports2.com}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - TOTP_ISSUER=${TOTP_ISSUER:-Sports2 Admin}
+      - TOTP_WINDOW=${TOTP_WINDOW:-2}
+      - DEFAULT_PRIORITY=${DEFAULT_PRIORITY:-medium}
+      - AUTO_ASSIGN_SUPPORT=${AUTO_ASSIGN_SUPPORT:-true}
+      - ESCALATION_HOURS=${ESCALATION_HOURS:-24}
+    volumes:
+      - admin_logs:/app/logs
+      - admin_uploads:/app/uploads
+    networks:
+      - sports2-admin
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Nginx reverse proxy (optional)
+  nginx:
+    image: nginx:alpine
+    container_name: sports2-admin-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+      - admin_logs:/var/log/nginx
+    depends_on:
+      - admin-dashboard
+    networks:
+      - sports2-admin
+
+volumes:
+  admin_logs:
+    driver: local
+  admin_uploads:
+    driver: local
+
+networks:
+  sports2-admin:
+    driver: bridge
