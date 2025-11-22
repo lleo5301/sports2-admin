@@ -13,7 +13,7 @@ const router = express.Router();
 router.post('/login', [
   body('email').isEmail().normalizeEmail(),
   body('password').exists(),
-  body('totp_token').optional().isLength({ min: 6, max: 6 })
+  body('totp_token').optional({ checkFalsy: true }).isLength({ min: 6, max: 6 })
 ], async (req, res) => {
   try {
     // Check for validation errors

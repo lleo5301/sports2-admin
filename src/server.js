@@ -25,22 +25,25 @@ const PORT = process.env.PORT || 3001;
 // Trust proxy for rate limiting behind reverse proxy
 app.set('trust proxy', 1);
 
-// Security middleware
+// Security middleware - adjusted for HTTP deployment
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
       scriptSrc: ["'self'"],
-      imgSrc: ["'self'", "data:", "https:"],
+      imgSrc: ["'self'", "data:", "https:", "http:"],
       connectSrc: ["'self'"],
       fontSrc: ["'self'"],
       objectSrc: ["'none'"],
       mediaSrc: ["'self'"],
       frameSrc: ["'none'"],
+      upgradeInsecureRequests: null, // Explicitly disable for HTTP
     },
   },
   crossOriginEmbedderPolicy: false,
+  crossOriginOpenerPolicy: false, // Disable for HTTP
+  originAgentCluster: false, // Disable to avoid conflicts
 }));
 
 // CORS configuration

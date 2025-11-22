@@ -1,0 +1,25 @@
+Sports2 Admin Dashboard Deployment
+===================================
+Date: Sat Sep 13 11:13:43 EDT 2025
+Domain: admin.theprogram1814.com
+Server IP: 147.182.135.128
+DNS Status: Updated
+
+Access URLs:
+- http://admin.theprogram1814.com (after DNS propagation)
+- http://147.182.135.128:3001
+- http://147.182.135.128:8080
+
+Default Credentials:
+- Email: admin@sports2.com
+- Password: Sports2Admin2024!kL9mP2xQ
+
+Docker Commands:
+- View logs: docker logs sports2-admin
+- Restart: docker restart sports2-admin
+- Stop: docker stop sports2-admin
+- Status: docker ps | grep sports2-admin
+
+Files on Server:
+- Logs: /var/log/sports2-admin/
+- Uploads: /var/lib/sports2-admin/uploads/

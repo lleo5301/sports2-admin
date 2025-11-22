@@ -1,0 +1,80 @@
+================================================
+SPORTS2 ADMIN DASHBOARD - DEPLOYMENT COMMANDS
+================================================
+
+Execute these commands in order to deploy the admin dashboard:
+
+STEP 1: Copy the deployment package to the server
+--------------------------------------------------
+scp deploy-package.tar.gz root@147.182.135.128:/root/
+
+
+STEP 2: SSH into the server
+--------------------------------------------------
+ssh root@147.182.135.128
+
+
+STEP 3: Once logged into the server, run these commands
+--------------------------------------------------
+cd /root
+tar xzf deploy-package.tar.gz
+cd deploy-package
+chmod +x setup.sh
+./setup.sh
+
+
+STEP 4: Verify the deployment (still on the server)
+--------------------------------------------------
+# Check if container is running
+docker ps | grep sports2-admin
+
+# View the logs
+docker logs sports2-admin --tail 20
+
+# Test the health endpoint
+curl http://localhost:3001/health
+
+# Exit the server
+exit
+
+
+STEP 5: Test from your local machine
+--------------------------------------------------
+# Test direct IP access
+curl http://147.182.135.128:3001/health
+
+# Test domain access (may take 5-10 minutes for DNS)
+curl http://admin.theprogram1814.com/health
+
+# Open in browser
+open http://147.182.135.128:3001
+open http://admin.theprogram1814.com
+
+
+================================================
+ACCESS INFORMATION
+================================================
+
+URLs:
+- Direct IP: http://147.182.135.128:3001
+- Domain: http://admin.theprogram1814.com
+
+Default Admin Credentials:
+- Email: admin@sports2.com
+- Password: Sports2Admin2024!kL9mP2xQ
+
+================================================
+TROUBLESHOOTING
+================================================
+
+If the container isn't running:
+1. Check logs: docker logs sports2-admin
+2. Check if port is in use: netstat -tlnp | grep 3001
+3. Restart container: docker restart sports2-admin
+
+If DNS isn't working:
+1. Check propagation: nslookup admin.theprogram1814.com
+2. Try different DNS: nslookup admin.theprogram1814.com 8.8.8.8
+3. Wait 5-10 minutes for propagation
+
+================================================
