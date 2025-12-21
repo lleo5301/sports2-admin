@@ -561,6 +561,74 @@ router.get('/stats/overview', [
   }
 });
 
+// @route   POST /api/admin/deployments/:id/update
+// @desc    Update/restart a tenant deployment
+// @access  Private (Admin)
+router.post('/:id/update', [
+  protect,
+  requireAdmin,
+  body('restartServices').optional().isBoolean(),
+  body('runMigrations').optional().isBoolean()
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        error: 'Validation failed',
+        details: errors.array()
+      });
+    }
+
+    const { restartServices = true, runMigrations = false } = req.body;
+
+    // Call deployment controller to update the tenant
+    const updateResult = await deploymentController.updateTenant({
+      deploymentId: req.params.id,
+      adminUser: req.adminUser,
+      updates: {}
+    }, {
+      restartServices,
+      runMigrations
+    });
+
+    res.json({
+      success: true,
+      data: updateResult
+    });
+
+  } catch (error) {
+    console.error('Update deployment error:', error);
+
+    // Handle specific error types
+    if (error.message === 'Deployment not found') {
+      return res.status(404).json({
+        success: false,
+        error: 'Deployment not found'
+      });
+    }
+
+    if (error.message.includes('cannot be updated')) {
+      return res.status(400).json({
+        success: false,
+        error: error.message
+      });
+    }
+
+    if (error.message.includes('already being processed')) {
+      return res.status(409).json({
+        success: false,
+        error: error.message
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      error: error.message || 'Server error updating deployment'
+    });
+  }
+});
+
 // @route   POST /api/admin/deployments/provision
 // @desc    Provision a new tenant deployment
 // @access  Private (Admin)
