@@ -8,6 +8,7 @@ const Docker = require('dockerode');
 const path = require('path');
 const fs = require('fs').promises;
 const configGenerator = require('./configGenerator');
+const databaseProvisioner = require('./databaseProvisioner');
 const templateEngine = require('../utils/templateEngine');
 const portAllocator = require('../utils/portAllocator');
 const secretGenerator = require('../utils/secretGenerator');
@@ -440,6 +441,22 @@ async function createTenantStack(config, options = {}) {
         throw new Error('PostgreSQL container failed to become healthy');
       }
 
+      // Initialize tenant database (extensions, init SQL)
+      try {
+        const dbInitResult = await databaseProvisioner.initializeTenantDatabase(normalizedConfig, {
+          waitForReady: true,
+          runInit: true,
+          timeout: HEALTH_CHECK_TIMEOUT
+        });
+        result.databaseInitialized = dbInitResult.success;
+        result.databaseInitResult = dbInitResult;
+      } catch (dbError) {
+        // Database initialization failed, but container is running
+        // Log the error but don't fail the whole deployment
+        result.databaseInitialized = false;
+        result.databaseInitError = dbError.message;
+      }
+
       result.started = true;
     }
 
@@ -816,6 +833,9 @@ module.exports = {
   // Docker system
   getDockerInfo,
   checkDockerConnection,
+
+  // Database provisioning
+  databaseProvisioner,
 
   // Utilities
   validateTenantSlug,
