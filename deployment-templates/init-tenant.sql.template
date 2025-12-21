@@ -1,0 +1,29 @@
+-- Tenant Instance Database Initialization
+-- Tenant: {{TENANT_NAME}}
+-- Instance ID: {{TENANT_ID}}
+-- Slug: {{TENANT_SLUG}}
+-- Generated: {{TIMESTAMP}}
+
+-- Create extensions
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+-- Note: The Sequelize migrations will create all tables.
+-- This file sets up initial data specific to this tenant.
+
+-- Create a default team for this tenant
+INSERT INTO teams (name, program_name, conference, division, city, state, primary_color, secondary_color, created_at, updated_at)
+VALUES (
+    '{{TENANT_NAME}}',
+    '{{TENANT_NAME}} Baseball',
+    'TBD',
+    'TBD',
+    'TBD',
+    'TBD',
+    '#1e40af',
+    '#ffffff',
+    NOW(),
+    NOW()
+) ON CONFLICT DO NOTHING;
+
+-- The following will be run after migrations via the setup script.
+-- Additional initial data can be inserted by the provisioning script.

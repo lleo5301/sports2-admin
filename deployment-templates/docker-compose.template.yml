@@ -1,0 +1,94 @@
+version: '3.8'
+
+# Tenant Instance: {{TENANT_NAME}}
+# Tenant Slug: {{TENANT_SLUG}}
+# Generated: {{TIMESTAMP}}
+
+services:
+  # Backend API
+  backend:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    container_name: {{TENANT_SLUG}}_backend
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=5000
+      - DB_HOST={{TENANT_SLUG}}_postgres
+      - DB_PORT=5432
+      - DB_NAME={{DB_NAME}}
+      - DB_USER={{DB_USER}}
+      - DB_PASSWORD={{DB_PASSWORD}}
+      - JWT_SECRET={{JWT_SECRET}}
+      - JWT_EXPIRES_IN=7d
+      - CORS_ORIGIN=http://localhost:{{FRONTEND_PORT}},https://{{TENANT_SLUG}}.{{DOMAIN}}
+      - FRONTEND_URL=https://{{TENANT_SLUG}}.{{DOMAIN}}
+      - APP_URL=https://{{TENANT_SLUG}}.{{DOMAIN}}
+      - LANDING_URL=https://{{TENANT_SLUG}}.{{DOMAIN}}
+      - RATE_LIMIT_WINDOW_MS=900000
+      - RATE_LIMIT_MAX_REQUESTS=100
+      - MAX_FILE_SIZE=5242880
+      - UPLOAD_PATH=./uploads
+      - LOG_LEVEL=info
+      - DEFAULT_TEAM_ID=1
+      - TENANT_ID={{TENANT_ID}}
+      - TENANT_SLUG={{TENANT_SLUG}}
+      - TENANT_NAME={{TENANT_NAME}}
+    ports:
+      - "{{BACKEND_PORT}}:5000"
+    volumes:
+      - ./uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - {{TENANT_SLUG}}_network
+
+  # Frontend Application
+  frontend:
+    build:
+      context: ../../frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_URL=http://localhost:{{BACKEND_PORT}}/api
+    container_name: {{TENANT_SLUG}}_frontend
+    restart: unless-stopped
+    ports:
+      - "{{FRONTEND_PORT}}:3000"
+    depends_on:
+      - backend
+    networks:
+      - {{TENANT_SLUG}}_network
+
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: {{TENANT_SLUG}}_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: {{DB_NAME}}
+      POSTGRES_USER: {{DB_USER}}
+      POSTGRES_PASSWORD: {{DB_PASSWORD}}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - {{TENANT_SLUG}}_postgres_data:/var/lib/postgresql/data
+      - ./init-tenant.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U {{DB_USER}} -d {{DB_NAME}}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    ports:
+      - "{{DB_PORT}}:5432"
+    networks:
+      - {{TENANT_SLUG}}_network
+
+networks:
+  {{TENANT_SLUG}}_network:
+    driver: bridge
+    name: {{TENANT_SLUG}}_network
+
+volumes:
+  {{TENANT_SLUG}}_postgres_data:
+    name: {{TENANT_SLUG}}_postgres_data
