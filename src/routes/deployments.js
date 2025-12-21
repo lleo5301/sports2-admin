@@ -5,6 +5,7 @@ const { Deployment, AdminUser, ServiceRequest, DeploymentUser } = require('../mo
 const { protect, requireAdmin } = require('../middleware/adminAuth');
 const { getTenantConnection } = require('../config/database');
 const deploymentController = require('../controllers/deploymentController');
+const healthChecker = require('../services/healthChecker');
 
 const router = express.Router();
 
@@ -423,65 +424,72 @@ router.delete('/:id', [
 });
 
 // @route   GET /api/admin/deployments/:id/health
-// @desc    Check deployment health
+// @desc    Check deployment health (comprehensive check for all tenant services)
 // @access  Private (Admin)
 router.get('/:id/health', [
   protect,
-  requireAdmin
+  requireAdmin,
+  query('checkBackend').optional().isBoolean(),
+  query('checkFrontend').optional().isBoolean(),
+  query('checkDatabase').optional().isBoolean(),
+  query('includeStats').optional().isBoolean()
 ], async (req, res) => {
   try {
     const deployment = await Deployment.findByPk(req.params.id);
     if (!deployment) {
-      return res.status(404).json({ 
-        success: false, 
-        error: 'Deployment not found' 
+      return res.status(404).json({
+        success: false,
+        error: 'Deployment not found'
       });
     }
 
-    let healthStatus = 'unknown';
-    let healthDetails = {};
+    // Parse query options (default all checks to true)
+    const options = {
+      checkBackend: req.query.checkBackend !== 'false',
+      checkFrontend: req.query.checkFrontend !== 'false',
+      checkDatabase: req.query.checkDatabase !== 'false',
+      includeStats: req.query.includeStats !== 'false'
+    };
 
+    // Perform comprehensive health check using healthChecker service
+    const healthResult = await healthChecker.checkTenantHealth(deployment, options);
+
+    // Map overall status to legacy status for backwards compatibility
+    const legacyStatus = healthChecker.mapToLegacyStatus(healthResult.overall_status);
+
+    // Build legacy-compatible details object
+    const healthDetails = {
+      database_connected: healthResult.services.database?.connected || false,
+      checked_at: healthResult.checked_at,
+      total_check_time_ms: healthResult.total_check_time
+    };
+
+    // Include database stats if available
+    if (healthResult.services.database?.stats) {
+      healthDetails.active_users = healthResult.services.database.stats.active_users || 0;
+      healthDetails.total_teams = healthResult.services.database.stats.total_teams || 0;
+      healthDetails.total_players = healthResult.services.database.stats.total_players || 0;
+      healthDetails.last_user_activity = healthResult.services.database.stats.last_user_activity;
+    }
+
+    // Include service-specific health info
+    healthDetails.services = healthResult.services;
+
+    // Update deployment health status
     try {
-      // Try to connect to deployment database
-      const tenantConnection = getTenantConnection(deployment);
-      await tenantConnection.authenticate();
-      
-      // Get basic stats
-      const [results] = await tenantConnection.query(`
-        SELECT 
-          (SELECT COUNT(*) FROM users WHERE is_active = true) as active_users,
-          (SELECT COUNT(*) FROM teams) as total_teams,
-          (SELECT COUNT(*) FROM players) as total_players,
-          (SELECT MAX(last_login) FROM users) as last_user_activity
-      `);
-
-      healthDetails = {
-        database_connected: true,
-        active_users: results[0]?.active_users || 0,
-        total_teams: results[0]?.total_teams || 0,
-        total_players: results[0]?.total_players || 0,
-        last_user_activity: results[0]?.last_user_activity,
-        checked_at: new Date()
+      const updateData = {
+        health_status: legacyStatus
       };
 
-      healthStatus = 'healthy';
-      
-      // Update deployment health status and last activity
-      await deployment.update({
-        health_status: healthStatus,
-        last_activity: healthDetails.last_user_activity || deployment.last_activity
-      });
+      // Update last_activity if we have database stats
+      if (healthResult.services.database?.stats?.last_user_activity) {
+        updateData.last_activity = healthResult.services.database.stats.last_user_activity;
+      }
 
-    } catch (dbError) {
-      console.error(`Health check failed for deployment ${deployment.name}:`, dbError);
-      healthStatus = 'critical';
-      healthDetails = {
-        database_connected: false,
-        error: dbError.message,
-        checked_at: new Date()
-      };
-
-      await deployment.update({ health_status: healthStatus });
+      await deployment.update(updateData);
+    } catch (updateError) {
+      // Non-critical error, log but don't fail the request
+      console.error(`Failed to update deployment health status: ${updateError.message}`);
     }
 
     res.json({
@@ -489,15 +497,16 @@ router.get('/:id/health', [
       data: {
         deployment_id: deployment.id,
         deployment_name: deployment.name,
-        health_status: healthStatus,
+        health_status: legacyStatus,
+        overall_status: healthResult.overall_status,
         details: healthDetails
       }
     });
   } catch (error) {
     console.error('Deployment health check error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error checking deployment health' 
+    res.status(500).json({
+      success: false,
+      error: 'Server error checking deployment health'
     });
   }
 });
