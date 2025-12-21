@@ -4,6 +4,7 @@ const { Op } = require('sequelize');
 const { Deployment, AdminUser, ServiceRequest, DeploymentUser } = require('../models');
 const { protect, requireAdmin } = require('../middleware/adminAuth');
 const { getTenantConnection } = require('../config/database');
+const deploymentController = require('../controllers/deploymentController');
 
 const router = express.Router();
 
@@ -553,9 +554,158 @@ router.get('/stats/overview', [
     });
   } catch (error) {
     console.error('Get deployment stats error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error getting deployment statistics' 
+    res.status(500).json({
+      success: false,
+      error: 'Server error getting deployment statistics'
+    });
+  }
+});
+
+// @route   POST /api/admin/deployments/provision
+// @desc    Provision a new tenant deployment
+// @access  Private (Admin)
+router.post('/provision', [
+  protect,
+  requireAdmin,
+  body('tenant_slug')
+    .trim()
+    .isLength({ min: 3, max: 50 })
+    .matches(/^[a-z0-9-]+$/)
+    .withMessage('Tenant slug must be lowercase alphanumeric with hyphens only'),
+  body('display_name')
+    .optional()
+    .trim()
+    .isLength({ min: 1, max: 200 }),
+  body('contact_email')
+    .isEmail()
+    .normalizeEmail()
+    .withMessage('Valid email is required'),
+  body('contact_name')
+    .trim()
+    .isLength({ min: 1, max: 100 })
+    .withMessage('Contact name is required'),
+  body('organization')
+    .optional()
+    .trim()
+    .isLength({ max: 200 }),
+  body('phone')
+    .optional()
+    .isLength({ min: 10, max: 15 }),
+  body('subdomain')
+    .optional()
+    .matches(/^[a-z0-9-]+$/i)
+    .isLength({ min: 3, max: 50 }),
+  body('domain')
+    .optional()
+    .isURL(),
+  body('server_host')
+    .optional()
+    .trim()
+    .isLength({ max: 255 })
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        error: 'Validation failed',
+        details: errors.array()
+      });
+    }
+
+    const {
+      tenant_slug,
+      display_name,
+      contact_email,
+      contact_name,
+      organization,
+      phone,
+      subdomain,
+      domain,
+      server_host,
+      configuration,
+      limits
+    } = req.body;
+
+    // Check if deployment with this slug already exists
+    const existingDeployment = await Deployment.findOne({
+      where: {
+        [Op.or]: [
+          { name: tenant_slug },
+          { database_name: `${tenant_slug}_db` },
+          ...(subdomain ? [{ subdomain }] : []),
+          ...(domain ? [{ domain }] : [])
+        ]
+      }
+    });
+
+    if (existingDeployment) {
+      return res.status(400).json({
+        success: false,
+        error: 'Deployment with this tenant slug, subdomain, or domain already exists'
+      });
+    }
+
+    // Create the deployment record
+    const deployment = await Deployment.create({
+      name: tenant_slug,
+      display_name: display_name || tenant_slug,
+      description: `Tenant deployment for ${organization || tenant_slug}`,
+      contact_email,
+      contact_name,
+      database_name: `${tenant_slug}_db`,
+      organization,
+      phone,
+      subdomain: subdomain || tenant_slug,
+      domain,
+      status: 'pending_setup',
+      configuration: configuration || {},
+      limits: limits || {
+        max_users: 50,
+        max_players: 100,
+        max_storage_mb: 1000,
+        max_teams: 1
+      },
+      created_by: req.adminUser.id
+    });
+
+    // Provision the tenant infrastructure
+    const provisionResult = await deploymentController.provisionTenant({
+      deploymentId: deployment.id,
+      adminUser: req.adminUser
+    }, {
+      serverHost: server_host
+    });
+
+    // Load the created deployment with associations
+    const provisionedDeployment = await Deployment.findByPk(deployment.id, {
+      include: [
+        {
+          model: AdminUser,
+          as: 'Creator',
+          attributes: ['id', 'first_name', 'last_name', 'email']
+        }
+      ]
+    });
+
+    res.status(201).json({
+      success: true,
+      data: {
+        deployment: provisionedDeployment,
+        provision_result: {
+          tenant_slug: provisionResult.tenant_slug,
+          status: provisionResult.status,
+          services: provisionResult.services,
+          provisioned_at: provisionResult.provisioned_at
+        }
+      }
+    });
+
+  } catch (error) {
+    console.error('Provision deployment error:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message || 'Server error provisioning deployment'
     });
   }
 });
