@@ -629,6 +629,75 @@ router.post('/:id/update', [
   }
 });
 
+// @route   POST /api/admin/deployments/:id/destroy
+// @desc    Destroy a tenant deployment
+// @access  Private (Admin)
+router.post('/:id/destroy', [
+  protect,
+  requireAdmin,
+  body('removeVolumes').optional().isBoolean(),
+  body('force').optional().isBoolean(),
+  body('backupFirst').optional().isBoolean()
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        error: 'Validation failed',
+        details: errors.array()
+      });
+    }
+
+    const { removeVolumes = true, force = false, backupFirst = true } = req.body;
+
+    // Call deployment controller to destroy the tenant
+    const destroyResult = await deploymentController.destroyTenant({
+      deploymentId: req.params.id,
+      adminUser: req.adminUser
+    }, {
+      removeVolumes,
+      force,
+      backupFirst
+    });
+
+    res.json({
+      success: true,
+      data: destroyResult
+    });
+
+  } catch (error) {
+    console.error('Destroy deployment error:', error);
+
+    // Handle specific error types
+    if (error.message === 'Deployment not found') {
+      return res.status(404).json({
+        success: false,
+        error: 'Deployment not found'
+      });
+    }
+
+    if (error.message.includes('cannot be destroyed')) {
+      return res.status(400).json({
+        success: false,
+        error: error.message
+      });
+    }
+
+    if (error.message.includes('already being processed')) {
+      return res.status(409).json({
+        success: false,
+        error: error.message
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      error: error.message || 'Server error destroying deployment'
+    });
+  }
+});
+
 // @route   POST /api/admin/deployments/provision
 // @desc    Provision a new tenant deployment
 // @access  Private (Admin)
