@@ -19,6 +19,9 @@ const userRoutes = require('./routes/users');
 // Import middleware
 const errorHandler = require('./middleware/errorHandler');
 
+// Import jobs
+const healthCheckJob = require('./jobs/healthCheckJob');
+
 const app = express();
 const PORT = process.env.PORT || 3001;
 
@@ -142,17 +145,25 @@ app.use(errorHandler);
 // Graceful shutdown handler
 const gracefulShutdown = async (signal) => {
   console.log(`\n🛑 Received ${signal}. Starting graceful shutdown...`);
-  
+
+  // Stop health check job
+  try {
+    healthCheckJob.stopHealthChecks();
+    console.log('✅ Health check job stopped');
+  } catch (healthCheckError) {
+    console.error('⚠️ Error stopping health check job:', healthCheckError.message);
+  }
+
   // Close database connections
   const { closeAllTenantConnections, adminSequelize } = require('./config/database');
-  
+
   try {
     await closeAllTenantConnections();
     console.log('✅ All tenant database connections closed');
-    
+
     await adminSequelize.close();
     console.log('✅ Admin database connection closed');
-    
+
     console.log('✅ Graceful shutdown completed');
     process.exit(0);
   } catch (error) {
@@ -211,6 +222,18 @@ const startServer = async () => {
         console.log('    POST /api/admin/users/sync/:deploymentId');
         console.log('  Public:');
         console.log('    POST /api/service-requests (for receiving requests)');
+      }
+
+      // Start automated health checks
+      if (process.env.ENABLE_HEALTH_CHECKS !== 'false') {
+        try {
+          const healthCheckResult = healthCheckJob.scheduleHealthChecks({
+            runImmediately: false
+          });
+          console.log(`\n${healthCheckResult.message}`);
+        } catch (healthCheckError) {
+          console.error('Failed to start health check job:', healthCheckError.message);
+        }
       }
     });
 
