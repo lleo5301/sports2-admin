@@ -1,7 +1,7 @@
 import React from 'react'
 import { useQuery } from 'react-query'
 import { deploymentsAPI, serviceRequestsAPI, usersAPI } from '../services/api'
-import LoadingSpinner from '../components/LoadingSpinner'
+import { DashboardSkeleton } from '../components/skeletons'
 
 const DashboardPage = () => {
   const { data: deploymentStats, isLoading: loadingDeployments } = useQuery(
@@ -20,11 +20,7 @@ const DashboardPage = () => {
   )
 
   if (loadingDeployments || loadingRequests || loadingUsers) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <LoadingSpinner size="lg" />
-      </div>
-    )
+    return <DashboardSkeleton />
   }
 
   const stats = [
