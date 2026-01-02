@@ -4,6 +4,7 @@ const speakeasy = require('speakeasy');
 const QRCode = require('qrcode');
 const { AdminUser } = require('../models');
 const { protect, generateAdminToken, requireSuperAdmin } = require('../middleware/adminAuth');
+const { passwordValidator } = require('../utils/passwordValidator');
 
 const router = express.Router();
 
@@ -127,7 +128,7 @@ router.post('/register', [
   protect,
   requireSuperAdmin,
   body('email').isEmail().normalizeEmail(),
-  body('password').isLength({ min: 6 }),
+  passwordValidator,
   body('first_name').trim().isLength({ min: 1, max: 50 }),
   body('last_name').trim().isLength({ min: 1, max: 50 }),
   body('role').isIn(['super_admin', 'admin', 'support'])
