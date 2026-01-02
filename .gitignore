@@ -1,0 +1,140 @@
+# ===========================================
+# ADMIN-DASHBOARD SECURITY: Secrets & Environment Files
+# ===========================================
+# CRITICAL: These patterns prevent secrets from being committed to version control.
+# If you need to commit a template/example file, use the .example suffix explicitly.
+
+# ===========================================
+# Environment Variables
+# ===========================================
+# All .env variants - covers .env.backup, .env.bak, .env.complete, .env.old, etc.
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Environment files with alternate naming (e.g., env.production)
+env.*
+!env.example
+!env.*.example
+!env.deploy.example
+
+# Local development overrides
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# ===========================================
+# Secret Files
+# ===========================================
+# .secrets files and all variants found in this directory
+.secrets
+.secrets-*
+*.secrets
+
+# Specific secret file patterns observed
+.secrets-final
+.secrets-finalcd
+.secrets-generated
+.secrets-generatedcd
+.secrets-generatedchmod
+.secrets-production
+.secrets-productioncd
+
+# ===========================================
+# Credential Files
+# ===========================================
+# Text files containing credentials
+SECRETS.txt
+SECRETS*.txt
+FINAL_CREDENTIALS.txt
+*_CREDENTIALS.txt
+*CREDENTIALS*.txt
+
+# Credential pattern files
+*credentials*
+*CREDENTIALS*
+!*credentials*.example
+!*credentials*.template
+!*CREDENTIALS*.example
+
+# ===========================================
+# Private Keys & Certificates
+# ===========================================
+# SSL/TLS private keys - NEVER commit these
+*.key
+*.pem
+!*.pub.pem
+*.p12
+*.pfx
+
+# SSH keys
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+*.ppk
+
+# ===========================================
+# Infrastructure & Cloud Secrets
+# ===========================================
+# Terraform
+terraform.tfvars
+*.tfvars
+!*.tfvars.example
+terraform.tfstate
+terraform.tfstate.*
+.terraform/
+
+# Cloud service credentials
+credentials.json
+service-account*.json
+*-service-account.json
+
+# ===========================================
+# API Keys & Tokens
+# ===========================================
+*api_key*
+*apikey*
+*API_KEY*
+*APIKEY*
+!*api_key*.example
+!*apikey*.example
+
+# Token files
+*.token
+*.tokens
+*_token.txt
+*_TOKEN.txt
+
+# Password files
+*.password
+*.passwords
+*password*.txt
+
+# ===========================================
+# Build & Runtime Artifacts
+# ===========================================
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+
+# Logs
+*.log
+logs/
+
+# Coverage
+coverage/
+.nyc_output/
+
+# ===========================================
+# Deployment Artifacts (Optional - uncomment if needed)
+# ===========================================
+# These are large binary files that may contain sensitive configs
+# Uncomment if these shouldn't be tracked:
+# *.tar.gz
+# deploy-package*/
