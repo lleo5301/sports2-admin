@@ -5,6 +5,7 @@ const QRCode = require('qrcode');
 const { AdminUser } = require('../models');
 const { protect, generateAdminToken, requireSuperAdmin } = require('../middleware/adminAuth');
 const { passwordValidator } = require('../utils/passwordValidator');
+const logger = require('../utils/logger');
 
 const router = express.Router();
 
@@ -113,10 +114,10 @@ router.post('/login', [
       }
     });
   } catch (error) {
-    console.error('Admin login error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error during login' 
+    logger.error('Admin login error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error during login'
     });
   }
 });
@@ -179,10 +180,10 @@ router.post('/register', [
       }
     });
   } catch (error) {
-    console.error('Admin registration error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error during registration' 
+    logger.error('Admin registration error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error during registration'
     });
   }
 });
@@ -208,10 +209,10 @@ router.get('/me', protect, async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Get admin profile error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error getting profile' 
+    logger.error('Get admin profile error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error getting profile'
     });
   }
 });
@@ -251,10 +252,10 @@ router.post('/setup-2fa', protect, async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Setup 2FA error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error setting up 2FA' 
+    logger.error('Setup 2FA error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error setting up 2FA'
     });
   }
 });
@@ -310,10 +311,10 @@ router.post('/verify-2fa', [
       message: 'Two-factor authentication enabled successfully'
     });
   } catch (error) {
-    console.error('Verify 2FA error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error verifying 2FA' 
+    logger.error('Verify 2FA error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error verifying 2FA'
     });
   }
 });
@@ -357,10 +358,10 @@ router.post('/disable-2fa', [
       message: 'Two-factor authentication disabled successfully'
     });
   } catch (error) {
-    console.error('Disable 2FA error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error disabling 2FA' 
+    logger.error('Disable 2FA error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error disabling 2FA'
     });
   }
 });
@@ -372,17 +373,17 @@ router.post('/logout', protect, async (req, res) => {
   try {
     // In a stateless JWT system, logout is handled client-side
     // But we can log the logout event
-    console.log(`Admin user ${req.adminUser.email} logged out`);
-    
+    logger.info('Admin user logged out', { email: req.adminUser.email });
+
     res.json({
       success: true,
       message: 'Logged out successfully'
     });
   } catch (error) {
-    console.error('Admin logout error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error during logout' 
+    logger.error('Admin logout error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error during logout'
     });
   }
 });
