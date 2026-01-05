@@ -6,6 +6,7 @@ const morgan = require('morgan');
 const compression = require('compression');
 const rateLimit = require('express-rate-limit');
 require('express-async-errors');
+const logger = require('./utils/logger');
 
 // Import models and database connection
 const { syncModels } = require('./models');
@@ -144,14 +145,14 @@ app.use(errorHandler);
 
 // Graceful shutdown handler
 const gracefulShutdown = async (signal) => {
-  console.log(`\n🛑 Received ${signal}. Starting graceful shutdown...`);
+  logger.info(`\n🛑 Received ${signal}. Starting graceful shutdown...`);
 
   // Stop health check job
   try {
     healthCheckJob.stopHealthChecks();
-    console.log('✅ Health check job stopped');
+    logger.info('✅ Health check job stopped');
   } catch (healthCheckError) {
-    console.error('⚠️ Error stopping health check job:', healthCheckError.message);
+    logger.error('⚠️ Error stopping health check job:', healthCheckError);
   }
 
   // Close database connections
@@ -159,15 +160,15 @@ const gracefulShutdown = async (signal) => {
 
   try {
     await closeAllTenantConnections();
-    console.log('✅ All tenant database connections closed');
+    logger.info('✅ All tenant database connections closed');
 
     await adminSequelize.close();
-    console.log('✅ Admin database connection closed');
+    logger.info('✅ Admin database connection closed');
 
-    console.log('✅ Graceful shutdown completed');
+    logger.info('✅ Graceful shutdown completed');
     process.exit(0);
   } catch (error) {
-    console.error('❌ Error during graceful shutdown:', error);
+    logger.error('❌ Error during graceful shutdown:', error);
     process.exit(1);
   }
 };
@@ -178,12 +179,12 @@ process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
 // Handle uncaught exceptions
 process.on('uncaughtException', (error) => {
-  console.error('❌ Uncaught Exception:', error);
+  logger.error('❌ Uncaught Exception:', error);
   gracefulShutdown('uncaughtException');
 });
 
 process.on('unhandledRejection', (reason, promise) => {
-  console.error('❌ Unhandled Rejection at:', promise, 'reason:', reason);
+  logger.error('❌ Unhandled Rejection:', { promise, reason });
   gracefulShutdown('unhandledRejection');
 });
 
@@ -195,33 +196,33 @@ const startServer = async () => {
     
     // Start server
     const server = app.listen(PORT, () => {
-      console.log(`🚀 Sports2 Admin Dashboard API running on port ${PORT}`);
-      console.log(`📊 Environment: ${process.env.NODE_ENV}`);
-      console.log(`🔗 Health check: http://localhost:${PORT}/health`);
-      console.log(`📚 API Base URL: http://localhost:${PORT}/api/admin`);
-      
+      logger.info(`🚀 Sports2 Admin Dashboard API running on port ${PORT}`);
+      logger.info(`📊 Environment: ${process.env.NODE_ENV}`);
+      logger.info(`🔗 Health check: http://localhost:${PORT}/health`);
+      logger.info(`📚 API Base URL: http://localhost:${PORT}/api/admin`);
+
       if (process.env.NODE_ENV === 'development') {
-        console.log('\n📋 Available Endpoints:');
-        console.log('  Authentication:');
-        console.log('    POST /api/admin/auth/login');
-        console.log('    POST /api/admin/auth/register');
-        console.log('    GET  /api/admin/auth/me');
-        console.log('  Deployments:');
-        console.log('    GET  /api/admin/deployments');
-        console.log('    POST /api/admin/deployments');
-        console.log('    GET  /api/admin/deployments/:id');
-        console.log('    PUT  /api/admin/deployments/:id');
-        console.log('  Service Requests:');
-        console.log('    GET  /api/admin/service-requests');
-        console.log('    POST /api/admin/service-requests');
-        console.log('    GET  /api/admin/service-requests/:id');
-        console.log('    PUT  /api/admin/service-requests/:id');
-        console.log('  Users:');
-        console.log('    GET  /api/admin/users');
-        console.log('    GET  /api/admin/users/:deploymentId');
-        console.log('    POST /api/admin/users/sync/:deploymentId');
-        console.log('  Public:');
-        console.log('    POST /api/service-requests (for receiving requests)');
+        logger.info('\n📋 Available Endpoints:');
+        logger.info('  Authentication:');
+        logger.info('    POST /api/admin/auth/login');
+        logger.info('    POST /api/admin/auth/register');
+        logger.info('    GET  /api/admin/auth/me');
+        logger.info('  Deployments:');
+        logger.info('    GET  /api/admin/deployments');
+        logger.info('    POST /api/admin/deployments');
+        logger.info('    GET  /api/admin/deployments/:id');
+        logger.info('    PUT  /api/admin/deployments/:id');
+        logger.info('  Service Requests:');
+        logger.info('    GET  /api/admin/service-requests');
+        logger.info('    POST /api/admin/service-requests');
+        logger.info('    GET  /api/admin/service-requests/:id');
+        logger.info('    PUT  /api/admin/service-requests/:id');
+        logger.info('  Users:');
+        logger.info('    GET  /api/admin/users');
+        logger.info('    GET  /api/admin/users/:deploymentId');
+        logger.info('    POST /api/admin/users/sync/:deploymentId');
+        logger.info('  Public:');
+        logger.info('    POST /api/service-requests (for receiving requests)');
       }
 
       // Start automated health checks
@@ -230,9 +231,9 @@ const startServer = async () => {
           const healthCheckResult = healthCheckJob.scheduleHealthChecks({
             runImmediately: false
           });
-          console.log(`\n${healthCheckResult.message}`);
+          logger.info(`\n${healthCheckResult.message}`);
         } catch (healthCheckError) {
-          console.error('Failed to start health check job:', healthCheckError.message);
+          logger.error('Failed to start health check job:', healthCheckError);
         }
       }
     });
@@ -240,16 +241,16 @@ const startServer = async () => {
     // Handle server errors
     server.on('error', (error) => {
       if (error.code === 'EADDRINUSE') {
-        console.error(`❌ Port ${PORT} is already in use`);
+        logger.error(`❌ Port ${PORT} is already in use`);
         process.exit(1);
       } else {
-        console.error('❌ Server error:', error);
+        logger.error('❌ Server error:', error);
         process.exit(1);
       }
     });
 
   } catch (error) {
-    console.error('❌ Unable to start server:', error);
+    logger.error('❌ Unable to start server:', error);
     process.exit(1);
   }
 };
