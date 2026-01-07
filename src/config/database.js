@@ -1,4 +1,5 @@
 const { Sequelize } = require('sequelize');
+const logger = require('../utils/logger');
 
 // Admin database connection (central admin database)
 const adminSequelize = new Sequelize(
@@ -9,7 +10,7 @@ const adminSequelize = new Sequelize(
     host: process.env.ADMIN_DB_HOST || 'localhost',
     port: process.env.ADMIN_DB_PORT || 5432,
     dialect: 'postgres',
-    logging: process.env.NODE_ENV === 'development' ? console.log : false,
+    logging: process.env.NODE_ENV === 'development' ? (msg) => logger.debug('DB Query:', msg) : false,
     pool: {
       max: 10,
       min: 0,
@@ -41,7 +42,7 @@ const createTenantConnection = (databaseName, options = {}) => {
       host: host,
       port: options.port || process.env.TENANT_DB_PORT || 5432,
       dialect: 'postgres',
-      logging: process.env.NODE_ENV === 'development' ? console.log : false,
+      logging: process.env.NODE_ENV === 'development' ? (msg) => logger.debug('DB Query:', msg) : false,
       pool: {
         max: 5,
         min: 0,
@@ -104,7 +105,7 @@ const closeAllTenantConnections = async () => {
     try {
       await connection.close();
     } catch (error) {
-      console.error(`Error closing tenant connection ${key}:`, error);
+      logger.error('Error closing tenant connection:', { key, error });
     }
   }
   tenantConnections.clear();

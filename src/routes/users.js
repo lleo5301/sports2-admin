@@ -4,6 +4,7 @@ const { Op } = require('sequelize');
 const { DeploymentUser, Deployment } = require('../models');
 const { protect, requireAdmin } = require('../middleware/adminAuth');
 const { getTenantConnection } = require('../config/database');
+const logger = require('../utils/logger');
 
 const router = express.Router();
 
@@ -94,10 +95,10 @@ router.get('/', [
       }
     });
   } catch (error) {
-    console.error('Get users error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error getting users' 
+    logger.error('Get users error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error getting users'
     });
   }
 });
@@ -189,10 +190,10 @@ router.get('/:deploymentId', [
       }
     });
   } catch (error) {
-    console.error('Get deployment users error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error getting deployment users' 
+    logger.error('Get deployment users error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error getting deployment users'
     });
   }
 });
@@ -280,10 +281,10 @@ router.post('/sync/:deploymentId', [
           }, {
             conflictFields: ['user_id', 'deployment_id']
           });
-          
+
           syncedCount++;
         } catch (userError) {
-          console.error(`Error syncing user ${tenantUser.user_id}:`, userError);
+          logger.error('Error syncing user:', { user_id: tenantUser.user_id, error: userError });
           errors.push({
             user_id: tenantUser.user_id,
             email: tenantUser.email,
@@ -297,9 +298,9 @@ router.post('/sync/:deploymentId', [
       await deployment.updateLastActivity();
 
     } catch (dbError) {
-      console.error(`Database connection error for deployment ${deployment.name}:`, dbError);
-      return res.status(500).json({ 
-        success: false, 
+      logger.error('Database connection error for deployment:', { deployment_name: deployment.name, error: dbError });
+      return res.status(500).json({
+        success: false,
         error: 'Failed to connect to deployment database',
         details: dbError.message
       });
@@ -319,10 +320,10 @@ router.post('/sync/:deploymentId', [
     });
 
   } catch (error) {
-    console.error('Sync users error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error syncing users' 
+    logger.error('Sync users error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error syncing users'
     });
   }
 });
@@ -408,10 +409,10 @@ router.post('/sync-all', [
             }, {
               conflictFields: ['user_id', 'deployment_id']
             });
-            
+
             deploymentSyncedCount++;
           } catch (userError) {
-            console.error(`Error syncing user ${tenantUser.user_id} from deployment ${deployment.name}:`, userError);
+            logger.error('Error syncing user from deployment:', { user_id: tenantUser.user_id, deployment_name: deployment.name, error: userError });
             deploymentErrorCount++;
           }
         }
@@ -431,7 +432,7 @@ router.post('/sync-all', [
         await deployment.updateLastActivity();
 
       } catch (deploymentError) {
-        console.error(`Error syncing deployment ${deployment.name}:`, deploymentError);
+        logger.error('Error syncing deployment:', { deployment_name: deployment.name, error: deploymentError });
         deploymentResults.push({
           deployment_id: deployment.id,
           deployment_name: deployment.name,
@@ -457,10 +458,10 @@ router.post('/sync-all', [
     });
 
   } catch (error) {
-    console.error('Sync all users error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error syncing users from all deployments' 
+    logger.error('Sync all users error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error syncing users from all deployments'
     });
   }
 });
@@ -526,10 +527,10 @@ router.get('/stats/overview', [
       }
     });
   } catch (error) {
-    console.error('Get user stats error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error getting user statistics' 
+    logger.error('Get user stats error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error getting user statistics'
     });
   }
 });

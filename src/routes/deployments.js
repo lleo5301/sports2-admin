@@ -6,6 +6,7 @@ const { protect, requireAdmin } = require('../middleware/adminAuth');
 const { getTenantConnection } = require('../config/database');
 const deploymentController = require('../controllers/deploymentController');
 const healthChecker = require('../services/healthChecker');
+const logger = require('../utils/logger');
 
 const router = express.Router();
 
@@ -81,10 +82,10 @@ router.get('/', [
       }
     });
   } catch (error) {
-    console.error('Get deployments error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error getting deployments' 
+    logger.error('Get deployments error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error getting deployments'
     });
   }
 });
@@ -138,10 +139,10 @@ router.get('/:id', [
       data: deployment
     });
   } catch (error) {
-    console.error('Get deployment error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error getting deployment' 
+    logger.error('Get deployment error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error getting deployment'
     });
   }
 });
@@ -244,10 +245,10 @@ router.post('/', [
       data: createdDeployment
     });
   } catch (error) {
-    console.error('Create deployment error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error creating deployment' 
+    logger.error('Create deployment error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error creating deployment'
     });
   }
 });
@@ -369,10 +370,10 @@ router.put('/:id', [
       data: updatedDeployment
     });
   } catch (error) {
-    console.error('Update deployment error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error updating deployment' 
+    logger.error('Update deployment error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error updating deployment'
     });
   }
 });
@@ -415,10 +416,10 @@ router.delete('/:id', [
       message: 'Deployment deleted successfully'
     });
   } catch (error) {
-    console.error('Delete deployment error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error deleting deployment' 
+    logger.error('Delete deployment error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error deleting deployment'
     });
   }
 });
@@ -489,7 +490,7 @@ router.get('/:id/health', [
       await deployment.update(updateData);
     } catch (updateError) {
       // Non-critical error, log but don't fail the request
-      console.error(`Failed to update deployment health status: ${updateError.message}`);
+      logger.error('Failed to update deployment health status:', updateError);
     }
 
     res.json({
@@ -503,7 +504,7 @@ router.get('/:id/health', [
       }
     });
   } catch (error) {
-    console.error('Deployment health check error:', error);
+    logger.error('Deployment health check error:', error);
     res.status(500).json({
       success: false,
       error: 'Server error checking deployment health'
@@ -562,7 +563,7 @@ router.get('/stats/overview', [
       }
     });
   } catch (error) {
-    console.error('Get deployment stats error:', error);
+    logger.error('Get deployment stats error:', error);
     res.status(500).json({
       success: false,
       error: 'Server error getting deployment statistics'
@@ -607,7 +608,7 @@ router.post('/:id/update', [
     });
 
   } catch (error) {
-    console.error('Update deployment error:', error);
+    logger.error('Update deployment error:', error);
 
     // Handle specific error types
     if (error.message === 'Deployment not found') {
@@ -676,7 +677,7 @@ router.post('/:id/destroy', [
     });
 
   } catch (error) {
-    console.error('Destroy deployment error:', error);
+    logger.error('Destroy deployment error:', error);
 
     // Handle specific error types
     if (error.message === 'Deployment not found') {
@@ -848,7 +849,7 @@ router.post('/provision', [
     });
 
   } catch (error) {
-    console.error('Provision deployment error:', error);
+    logger.error('Provision deployment error:', error);
     res.status(500).json({
       success: false,
       error: error.message || 'Server error provisioning deployment'

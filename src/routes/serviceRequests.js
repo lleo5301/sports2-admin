@@ -3,6 +3,7 @@ const { body, validationResult, query } = require('express-validator');
 const { Op } = require('sequelize');
 const { ServiceRequest, Deployment, AdminUser } = require('../models');
 const { protect, requireAdmin } = require('../middleware/adminAuth');
+const logger = require('../utils/logger');
 
 const router = express.Router();
 
@@ -104,10 +105,10 @@ router.get('/', [
       }
     });
   } catch (error) {
-    console.error('Get service requests error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error getting service requests' 
+    logger.error('Get service requests error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error getting service requests'
     });
   }
 });
@@ -154,10 +155,10 @@ router.get('/:id', [
       data: enrichedRequest
     });
   } catch (error) {
-    console.error('Get service request error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error getting service request' 
+    logger.error('Get service request error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error getting service request'
     });
   }
 });
@@ -279,10 +280,10 @@ router.post('/', [
       }
     });
   } catch (error) {
-    console.error('Create service request error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error creating service request' 
+    logger.error('Create service request error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error creating service request'
     });
   }
 });
@@ -413,10 +414,10 @@ router.put('/:id', [
       data: enrichedRequest
     });
   } catch (error) {
-    console.error('Update service request error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error updating service request' 
+    logger.error('Update service request error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error updating service request'
     });
   }
 });
@@ -477,10 +478,10 @@ router.post('/:id/assign', [
       message: `Service request assigned to ${adminUser.getFullName()}`
     });
   } catch (error) {
-    console.error('Assign service request error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error assigning service request' 
+    logger.error('Assign service request error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error assigning service request'
     });
   }
 });
@@ -537,10 +538,10 @@ router.post('/:id/resolve', [
       message: 'Service request marked as resolved'
     });
   } catch (error) {
-    console.error('Resolve service request error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error resolving service request' 
+    logger.error('Resolve service request error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error resolving service request'
     });
   }
 });
@@ -605,10 +606,10 @@ router.get('/stats/overview', [
       }
     });
   } catch (error) {
-    console.error('Get service request stats error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Server error getting service request statistics' 
+    logger.error('Get service request stats error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error getting service request statistics'
     });
   }
 });
