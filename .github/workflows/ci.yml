@@ -59,6 +59,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Run database migrations
+        run: npm run db:migrate
+        env:
+          NODE_ENV: test
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_NAME: admin_test
+          DB_USER: postgres
+          DB_PASSWORD: postgres
+
       - name: Run tests
         run: npm test
         env:
